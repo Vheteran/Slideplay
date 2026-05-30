@@ -1,0 +1,259 @@
+﻿<!doctype html>
+<html lang="en">
+  <head>
+    <link
+      href="https://fonts.googleapis.com/css2?family=Orbitron:wght@500;700;800&family=Poppins:wght@300;400;500;600;700&display=swap"
+      rel="stylesheet"
+    />
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+
+    <title>SlidePlayer | Settings</title>
+    <link
+      rel="stylesheet"
+      href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css"
+    />
+    <link rel="stylesheet" href="settings.css" />
+    <link rel="stylesheet" href="page-transition.css" />
+    <link rel="stylesheet" href="responsive-shared.css" />
+    <style>
+      /* GLOBAL FONT SYSTEM */
+      body {
+        font-family: "Poppins", sans-serif;
+      }
+
+      /* HEADINGS + BRAND ELEMENTS */
+      h1,
+      h2,
+      h3,
+      h4,
+      .logo,
+      .hero-title {
+        font-family: "Orbitron", sans-serif;
+      }
+
+      /* BUTTONS */
+      button,
+      .signup-btn,
+      .start-btn {
+        font-family: "Orbitron", sans-serif;
+      }
+
+      /* TEXT ELEMENTS */
+      p,
+      a,
+      input,
+      textarea,
+      label {
+        font-family: "Poppins", sans-serif;
+      }
+    </style>
+  </head>
+  <body class="dark-mode">
+    <div class="settings-container">
+      <header class="settings-header">
+        <h1>SYSTEM PREFERENCES</h1>
+        <p>CONFIGURING NEON MONOLITH V1.0</p>
+      </header>
+
+      <div class="settings-list">
+        <div class="setting-row">
+          <div class="info">
+            <i class="fa-solid fa-circle-half-stroke"></i>
+            <div>
+              <h3>Visual Interface</h3>
+              <p>Switch between Light and Dark core themes.</p>
+            </div>
+          </div>
+          <div class="control">
+            <button id="theme-toggle" onclick="toggleTheme()">DARK MODE</button>
+          </div>
+        </div>
+
+        <div class="setting-row">
+          <div class="info">
+            <i class="fa-solid fa-volume-high"></i>
+            <div>
+              <h3>SFX Volume</h3>
+              <p>Adjust the volume of achievement and UI sounds.</p>
+            </div>
+          </div>
+          <div class="control">
+            <input type="range" min="0" max="100" value="75" />
+          </div>
+        </div>
+
+        <div class="setting-row">
+          <div class="info">
+            <i class="fa-solid fa-bell"></i>
+            <div>
+              <h3>Quest Alerts</h3>
+              <p>Receive desktop notifications for new challenges.</p>
+            </div>
+          </div>
+          <div class="control">
+            <label class="switch">
+              <input type="checkbox" checked />
+              <span class="slider"></span>
+            </label>
+          </div>
+        </div>
+
+        <div class="setting-row">
+          <div class="info">
+            <i class="fa-solid fa-eye-slash"></i>
+            <div>
+              <h3>Ghost Mode</h3>
+              <p>Hide your activity from the global leaderboard.</p>
+            </div>
+          </div>
+          <div class="control">
+            <label class="switch">
+              <input type="checkbox" />
+              <span class="slider"></span>
+            </label>
+          </div>
+        </div>
+
+        <div class="setting-row">
+          <div class="info">
+            <i class="fa-solid fa-wind"></i>
+            <div>
+              <h3>UI Motion</h3>
+              <p>Reduce animations for better system performance.</p>
+            </div>
+          </div>
+          <div class="control">
+            <select>
+              <option>Full Bloom</option>
+              <option>Optimized</option>
+              <option>Static</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="setting-row">
+          <div class="info">
+            <i class="fa-solid fa-language"></i>
+            <div>
+              <h3>Input Language</h3>
+              <p>Select your primary learning language.</p>
+            </div>
+          </div>
+          <div class="control">
+            <select id="inputLanguageSelect" onchange="saveLanguagePref(this.value)">
+              <option value="">English (US)</option>
+              <option value="Japanese">Japanese</option>
+              <option value="French">French</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="setting-row">
+          <div class="info">
+            <i class="fa-solid fa-mobile-screen-button"></i>
+            <div>
+              <h3>SMS Notifications</h3>
+              <p>Receive game invites and payment confirmations via text.</p>
+            </div>
+          </div>
+          <div class="control" style="flex-direction:column;align-items:flex-end;gap:10px;">
+            <label class="switch">
+              <input type="checkbox" id="smsOptIn" onchange="saveSmsOptIn(this.checked)" />
+              <span class="slider"></span>
+            </label>
+          </div>
+        </div>
+
+        <div class="setting-row" id="phoneRow">
+          <div class="info">
+            <i class="fa-solid fa-phone"></i>
+            <div>
+              <h3>Phone Number</h3>
+              <p>E.164 format for SMS (e.g. +27831234567). Used for game invites and payment alerts.</p>
+            </div>
+          </div>
+          <div class="control" style="flex-direction:column;align-items:flex-end;gap:8px;">
+            <input type="tel" id="phoneInput" placeholder="+27831234567"
+              style="background:rgba(0,0,0,.4);border:1px solid rgba(255,255,255,.15);border-radius:8px;color:#e0e6f0;padding:9px 12px;font-size:0.85rem;width:180px;" />
+            <div style="display:flex;gap:8px;align-items:center;">
+              <button onclick="savePhone()" style="background:linear-gradient(135deg,#00f0ff,#3dffc0);color:#0a0e1a;border:none;border-radius:6px;padding:7px 16px;font-weight:700;font-size:0.8rem;cursor:pointer;font-family:'Orbitron',sans-serif;">SAVE</button>
+              <button onclick="testSms()" style="background:transparent;border:1px solid rgba(0,240,255,.3);color:#00f0ff;border-radius:6px;padding:7px 14px;font-size:0.8rem;cursor:pointer;">Test SMS</button>
+            </div>
+            <p id="phoneFeedback" style="font-size:0.8rem;color:#3dffc0;display:none;"></p>
+          </div>
+        </div>
+
+        <div class="setting-row">
+          <div class="info">
+            <i class="fa-solid fa-skull"></i>
+            <div>
+              <h3>Challenge Tier</h3>
+              <p>Set the baseline difficulty for generated quests.</p>
+            </div>
+          </div>
+          <div class="control">
+            <select>
+              <option>Novice</option>
+              <option>Hacker</option>
+              <option>Elite</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="setting-row">
+          <div class="info">
+            <i class="fa-solid fa-user-group"></i>
+            <div>
+              <h3>Public Profile</h3>
+              <p>Allow other players to view your achievements.</p>
+            </div>
+          </div>
+          <div class="control">
+            <label class="switch">
+              <input type="checkbox" checked />
+              <span class="slider"></span>
+            </label>
+          </div>
+        </div>
+
+        <div class="setting-row">
+          <div class="info">
+            <i class="fa-solid fa-rotate"></i>
+            <div>
+              <h3>Cloud Backup</h3>
+              <p>Automatically sync progress to the central server.</p>
+            </div>
+          </div>
+          <div class="control">
+            <label class="switch">
+              <input type="checkbox" checked />
+              <span class="slider"></span>
+            </label>
+          </div>
+        </div>
+
+        <div class="setting-row">
+          <div class="info">
+            <i class="fa-solid fa-shield-halved"></i>
+            <div>
+              <h3>Two-Factor Auth</h3>
+              <p>Add an extra layer of security to your hacker ID.</p>
+            </div>
+          </div>
+          <div class="control">
+            <button class="secondary-btn">ENABLE</button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <footer>
+      <p>Â© 2026 SlidePlay. All Rights Reserved.</p>
+    </footer>
+
+    <script src="settings.js"></script>
+    <script src="page-transition.js"></script>
+    <script src="i18n-sa.js"></script>
+</body>
+</html>

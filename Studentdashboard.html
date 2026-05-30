@@ -1,0 +1,1482 @@
+﻿<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+            <style>
+                /* Sidebar Icon Glow */
+                .nav-links a i {
+                    transition: text-shadow 0.3s, color 0.3s;
+                }
+                .nav-links li.active a i,
+                .nav-links a:hover i {
+                    color: #ffd700;
+                    text-shadow: 0 0 10px #ffd700, 0 0 20px #8b5cf6;
+                }
+
+                /* Profile Card Neon/Glassmorphism */
+                .top-user, .nav-footer .user-pill {
+                    background: rgba(255,255,255,0.08);
+                    border-radius: 18px;
+                    box-shadow: 0 0 24px 4px #8b5cf6cc, 0 2px 12px #ffd70099;
+                    border: 1.5px solid rgba(139,92,246,0.18);
+                    padding: 10px 18px;
+                    margin: 8px 0;
+                    transition: box-shadow 0.3s;
+                }
+                .top-user:hover, .nav-footer .user-pill:hover {
+                    box-shadow: 0 0 36px 8px #ffd700cc, 0 4px 24px #8b5cf6cc;
+                }
+
+                .email-verify-chip {
+                  display: inline-flex;
+                  align-items: center;
+                  gap: 6px;
+                  margin-top: 4px;
+                  padding: 3px 10px;
+                  border-radius: 999px;
+                  border: 1px solid rgba(255,255,255,0.2);
+                  font-family: 'Poppins', sans-serif;
+                  font-size: 0.67rem;
+                  letter-spacing: 0.02em;
+                  font-weight: 600;
+                }
+                .email-verify-chip.verified {
+                  color: #34d399;
+                  border-color: rgba(52,211,153,0.4);
+                  background: rgba(16,185,129,0.14);
+                }
+                .email-verify-chip.pending {
+                  color: #fbbf24;
+                  border-color: rgba(251,191,36,0.4);
+                  background: rgba(245,158,11,0.14);
+                }
+
+                /* Dynamic SVG Background */
+                #svg-bg {
+                    position: fixed;
+                    top: 0; left: 0; width: 100vw; height: 100vh;
+                    z-index: -20;
+                    pointer-events: none;
+                    opacity: 0.18;
+                }
+
+                /* Motivational Quote Ticker */
+                .quote-ticker {
+                    width: 100%;
+                    background: linear-gradient(90deg,#8b5cf6,#06b6d4);
+                    color: #fff;
+                    font-family: 'Orbitron',sans-serif;
+                    font-size: 1.08rem;
+                    padding: 7px 0 7px 18px;
+                    letter-spacing: 0.5px;
+                    box-shadow: 0 2px 12px #8b5cf655;
+                    margin-bottom: 10px;
+                    overflow: hidden;
+                    border-radius: 0 0 18px 18px;
+                    animation: tickerFadeIn 1.2s;
+                }
+                @keyframes tickerFadeIn {
+                    from { opacity: 0; transform: translateY(-20px); }
+                    to { opacity: 1; transform: translateY(0); }
+                }
+            </style>
+    <link
+  href="https://fonts.googleapis.com/css2?family=Orbitron:wght@500;700;800&family=Rajdhani:wght@500;600;700&family=Poppins:wght@300;400;500;600&display=swap"
+  rel="stylesheet"
+/>
+    <meta charset="UTF-8">
+    <title>SlidePlayer — Student Dashboard</title>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+    <link rel="stylesheet" href="StudentDashboard.css">
+  <link rel="stylesheet" href="page-transition.css">
+  <link rel="stylesheet" href="responsive-shared.css">
+        <style>
+            /* XP Bar glow override */
+            .progress-fill {
+                background: linear-gradient(90deg, #8b5cf6, #06b6d4) !important;
+                box-shadow: 0 0 14px rgba(139,92,246,0.7), 0 0 6px rgba(6,182,212,0.5) !important;
+            }
+            /* Upgrade button glow */
+            .upgrade-btn-glass {
+                box-shadow: 0 0 16px rgba(255,215,0,0.35), 0 4px 16px rgba(244,114,182,0.25);
+            }
+            .upgrade-btn-glass:hover {
+                box-shadow: 0 0 30px rgba(255,215,0,0.55), 0 8px 28px rgba(244,114,182,0.4);
+            }
+        </style>
+<script>
+  // Auth guard + subscription check
+  (function(){
+    const uid = localStorage.getItem('sp_user_uid');
+    if(!uid){
+      window.location.replace('login.html');
+      return;
+    }
+    
+    // Check student subscription status
+    const subJson = localStorage.getItem('sp_student_subscription');
+    let sub = null;
+    try {
+      sub = subJson ? JSON.parse(subJson) : null;
+    } catch(_) {}
+    
+    // If subscription is locked or missing, redirect to payment
+    if (!sub || sub.status === 'locked') {
+      window.location.replace('onboarding-payment.html?role=student&returnTo=' + encodeURIComponent('Studentdashboard.html'));
+      return;
+    }
+  })();
+</script>
+</head>
+<body class="dark-mode" data-role="student">
+                <!-- Animated SVG Background -->
+                <svg id="svg-bg"></svg>
+
+                <!-- Motivational Quote Ticker -->
+                <div class="quote-ticker" id="quoteTicker" data-i18n="Loading motivation...">Loading motivation...</div>
+
+    <!-- ══ Premium Gate Modal ══════════════════════════════ -->
+    <div id="premiumGateModal" class="pg-backdrop pg-hidden" aria-modal="true" role="dialog">
+      <div class="pg-panel">
+        <button class="pg-close" id="pgClose" aria-label="Close" data-i18n-aria-label="Close" title="Close" data-i18n-title="Close"><i class="fa-solid fa-xmark"></i></button>
+        <div class="pg-icon"><i class="fa-solid fa-lock"></i></div>
+        <span class="pg-badge" id="pgBadge" data-i18n="ELITE FEATURE">ELITE FEATURE</span>
+        <h2 class="pg-title" id="pgTitle" data-i18n="Unlock This Feature">Unlock This Feature</h2>
+        <p class="pg-desc" id="pgDesc" data-i18n="This feature is available on a paid plan.">This feature is available on a paid plan.</p>
+
+        <div class="pg-plans">
+          <div class="pg-plan" id="pgPlanElite" data-plan="student_elite">
+            <div class="pg-plan-name"><i class="fa-solid fa-bolt"></i> <span data-i18n="Student Elite">Student Elite</span></div>
+            <div class="pg-plan-price">R90<span>/mo</span></div>
+            <ul class="pg-plan-perks">
+              <li><i class="fa-solid fa-check"></i> <span data-i18n="Daily Quests & Challenges">Daily Quests &amp; Challenges</span></li>
+              <li><i class="fa-solid fa-check"></i> <span data-i18n="Custom Themes & Effects">Custom Themes &amp; Effects</span></li>
+              <li><i class="fa-solid fa-check"></i> <span data-i18n="Achievement Showcase">Achievement Showcase</span></li>
+              <li><i class="fa-solid fa-check"></i> <span data-i18n="XP Boosts & Streak Shields">XP Boosts &amp; Streak Shields</span></li>
+              <li><i class="fa-solid fa-check"></i> <span data-i18n="Unlimited Weekly Uploads">Unlimited Weekly Uploads</span></li>
+            </ul>
+          </div>
+          <div class="pg-plan pg-plan-premium" id="pgPlanPremium" data-plan="student_premium">
+            <div class="pg-plan-badge" data-i18n="BEST VALUE">BEST VALUE</div>
+            <div class="pg-plan-name"><i class="fa-solid fa-crown"></i> <span data-i18n="Student Premium">Student Premium</span></div>
+            <div class="pg-plan-price">R150<span>/mo</span></div>
+            <ul class="pg-plan-perks">
+              <li><i class="fa-solid fa-check"></i> <span data-i18n="Everything in Elite">Everything in Elite</span></li>
+              <li><i class="fa-solid fa-check"></i> <span data-i18n="Advanced Analytics">Advanced Analytics</span></li>
+              <li><i class="fa-solid fa-check"></i> <span data-i18n="Elite Leaderboard Access">Elite Leaderboard Access</span></li>
+              <li><i class="fa-solid fa-check"></i> <span data-i18n="Priority Coaching Support">Priority Coaching Support</span></li>
+              <li><i class="fa-solid fa-check"></i> <span data-i18n="Exclusive Avatars & Badges">Exclusive Avatars &amp; Badges</span></li>
+            </ul>
+          </div>
+        </div>
+
+        <p class="pg-or" data-i18n="Choose a payment method">Choose a payment method</p>
+        <div class="pg-pay-btns">
+          <button class="pg-pay-btn pg-payfast" id="pgPayFast" data-i18n="Pay with PayFast">
+            <i class="fa-solid fa-bolt"></i> Pay with PayFast
+          </button>
+          <button class="pg-pay-btn pg-stripe" id="pgStripe" data-i18n="Pay with Stripe">
+            <i class="fa-brands fa-stripe-s"></i> Pay with Stripe
+          </button>
+        </div>
+        <p class="pg-note" data-i18n="Payment handled securely. Your features unlock immediately after payment.">Payment handled securely. Your features unlock immediately after payment.</p>
+      </div>
+    </div>
+
+    <!-- ══ Quests Modal ════════════════════════════════════ -->
+            <div id="quests-modal" class="modal modal-hidden" tabindex="-1" aria-modal="true" role="dialog">
+                <div class="modal-content modal-content-compact">
+                <h2 data-i18n="Story Mode Quests Started">Story Mode Quests Started</h2>
+                  <ul id="quests-list" class="quests-list"></ul>
+                    <button onclick="closeQuestsModal()" data-i18n="Close">Close</button>
+                </div>
+            </div>
+    <header class="top-search-bar">
+        <div class="search-box">
+            <i class="fa-solid fa-magnifying-glass"></i>
+          <input type="text" placeholder="SEARCH QUESTS..." data-i18n-placeholder="SEARCH QUESTS...">
+        </div>
+
+        <div class="right-items">
+            <div class="notification-wrapper">
+                <button class="icon-btn notification-toggle" id="notificationButton" aria-expanded="false" aria-label="Notifications" data-i18n-aria-label="Notifications">
+                    <i class="fa-solid fa-bell"></i>
+                    <span class="notification-dot"></span>
+                </button>
+                <div class="notification-dropdown hidden" id="notificationDropdown">
+                  <div id="notificationFeed"></div>
+                </div>
+            </div>
+
+            <a href="settings.html" class="icon-btn" aria-label="Settings" data-i18n-aria-label="Settings">
+                <i class="fa-solid fa-gear"></i>
+            </a>
+
+            <div class="divider"></div>
+
+            <div class="top-user">
+                <div class="user-info">
+                    <span class="u-name" id="topNavName">PLAYER</span>
+                    <span class="u-status">NOVICE HACKER</span>
+                <span class="email-verify-chip pending" id="topEmailVerifyBadge"><i class="fa-solid fa-envelope-circle-check"></i> Email Pending</span>
+                </div>
+                <img src="https://picsum.photos/40/40?random=1" class="top-avatar" alt="Student avatar" data-i18n-alt="Student avatar">
+            </div>
+        </div>
+    </header>
+
+    <main class="page-shell">
+        
+        <nav class="navigation">
+            <div class="nav-header">
+                <div class="logo-square">
+                    <i class="fa-solid fa-gamepad"></i>
+                </div>
+                <div class="logo-text-wrapper">
+                    <span class="logo-name">SlidePlayer</span>
+                    <span class="logo-sub">NEON MONOLITH V1.0</span>
+                </div>
+            </div>
+
+            <ul class="nav-links">
+                      <li class="active"><a href="#"><i class="fa-solid fa-gauge"></i> <span data-i18n="DASHBOARD">DASHBOARD</span></a></li>
+                      <li><a href="loading.html?target=library.html"><i class="fa-solid fa-layer-group"></i> <span data-i18n="LIBRARY">LIBRARY</span></a></li>
+                      <li><a href="quests.html"><i class="fa-solid fa-bolt"></i> <span data-i18n="QUESTS">QUESTS</span></a></li>
+                      <li><a href="../../slide_upload/games.html"><i class="fa-solid fa-gamepad"></i> <span data-i18n="GAME MODE">GAME MODE</span></a></li>
+                      <li><a href="loading.html?target=AnalyticsPage.html"><i class="fa-solid fa-chart-pie"></i> <span data-i18n="ANALYTICS">ANALYTICS</span></a></li>
+                      <li><a href="studentpayment.html"><i class="fa-solid fa-credit-card"></i> <span data-i18n="BILLINGS">BILLINGS</span></a></li>
+                                <li id="startLearningNav" class="start-learning-nav-item">
+                              <a href="StudentUploadPage.html" id="startLearningBtn" class="start-btn start-learning-btn" data-i18n="Start Learning">
+                          <i class="fa-solid fa-upload"></i> Start Learning
+                                    </a>
+                                </li>
+            </ul>
+
+            <div class="nav-footer">
+                <div class="user-pill">
+                    <div class="user-meta">
+                        <span class="user-display-name" id="sideNavName">Player</span>
+                        <span class="user-status">Novice Hacker</span>
+                    </div>
+                    <div class="user-icon">
+                        <i class="fa-solid fa-user-ninja"></i>
+                    </div>
+                </div>
+            </div>
+        </nav>
+
+        <div class="content-area">
+            <div class="main-content">
+                                                <!-- Start Learning Button moved to nav -->
+
+                <!-- JOIN SESSION CARD -->
+                <div class="join-session-card">
+                  <div class="jsc-left">
+                    <div class="jsc-icon"><i class="fa-solid fa-right-to-bracket"></i></div>
+                    <div>
+                      <h3 data-i18n="Join a Class Session">Join a Class Session</h3>
+                      <p data-i18n="Enter the code your teacher shared to jump into a live session">Enter the code your teacher shared to jump into a live session</p>
+                    </div>
+                  </div>
+                  <div class="jsc-input-row">
+                    <input type="text" id="joinCodeInput" placeholder="Enter code (e.g. ABC123)" data-i18n-placeholder="Enter code (e.g. ABC123)" maxlength="6" autocomplete="off" spellcheck="false" />
+                    <button class="jsc-join-btn" id="joinCodeBtn" data-i18n="Join"><i class="fa-solid fa-arrow-right"></i> Join</button>
+                  </div>
+                </div>
+
+                <section class="hero">
+                    <div class="hero-copy">
+                        <div class="welcome-section">
+                                                                                    <!-- Premium Locked Features Card -->
+                                                                                    <div class="locked-features-card glass-card">
+                                                                                      <div class="locked-header"><i class="fa-solid fa-lock"></i> <span data-i18n="Unlock Elite Features">Unlock Elite Features</span></div>
+                                                                                        <ul class="locked-list">
+                                                                                        <li><i class="fa-solid fa-bolt"></i> <span data-i18n="Elite Quests & Daily Challenges">Elite Quests & Daily Challenges</span> <span class="lock-icon" title="Premium" data-i18n-title="Premium"><i class="fa-solid fa-lock"></i></span></li>
+                                                                                        <li><i class="fa-solid fa-coins"></i> <span data-i18n="Double XP & XP Boosts">Double XP & XP Boosts</span> <span class="lock-icon" title="Premium" data-i18n-title="Premium"><i class="fa-solid fa-lock"></i></span></li>
+                                                                                        <li><i class="fa-solid fa-user-astronaut"></i> <span data-i18n="Exclusive Avatars & Badges">Exclusive Avatars & Badges</span> <span class="lock-icon" title="Premium" data-i18n-title="Premium"><i class="fa-solid fa-lock"></i></span></li>
+                                                                                          <li><i class="fa-solid fa-chart-line"></i> <span data-i18n="Advanced Analytics">Advanced Analytics</span> <span class="lock-icon" title="Premium" data-i18n-title="Premium"><i class="fa-solid fa-lock"></i></span></li>
+                                                                                          <li><i class="fa-solid fa-trophy"></i> <span data-i18n="Elite Leaderboard">Elite Leaderboard</span> <span class="lock-icon" title="Premium" data-i18n-title="Premium"><i class="fa-solid fa-lock"></i></span></li>
+                                                                                          <li><i class="fa-solid fa-star"></i> <span data-i18n="Achievement Showcase">Achievement Showcase</span> <span class="lock-icon" title="Premium" data-i18n-title="Premium"><i class="fa-solid fa-lock"></i></span></li>
+                                                                                          <li><i class="fa-solid fa-palette"></i> <span data-i18n="Custom Themes & Effects">Custom Themes & Effects</span> <span class="lock-icon" title="Premium" data-i18n-title="Premium"><i class="fa-solid fa-lock"></i></span></li>
+                                                                                        <li><i class="fa-solid fa-headset"></i> <span data-i18n="Priority Support or Coaching">Priority Support or Coaching</span> <span class="lock-icon" title="Premium" data-i18n-title="Premium"><i class="fa-solid fa-lock"></i></span></li>
+                                                                                        </ul>
+                                                                                      <button class="upgrade-btn-glass" data-i18n="Upgrade to Elite">Upgrade to Elite</button>
+                                                                                    </div>
+                            <div class="welcome-header">
+                                                          <h1><span data-i18n="Welcome back,">Welcome back,</span> <span class="user-name" id="welcomeName">Player</span>!</h1>
+                                                          <p class="welcome-subtitle" data-i18n="Ready to unlock your next level?">Ready to unlock your next level?</p>
+                            </div>
+
+                            <div class="level-card">
+                                <div class="level-header">
+                                    <div class="level-info">
+                                        <span class="level-label" data-i18n="CURRENT LEVEL">CURRENT LEVEL</span>
+                                        <span class="level-number">12</span>
+                                    </div>
+                                    <div class="xp-display">
+                                        <span class="xp-label" data-i18n="NEXT LEVEL">NEXT LEVEL</span>
+                                        <span class="xp-number">13</span>
+                                    </div>
+                                </div>
+
+                                <div class="progress-section">
+                                    <div class="progress-bar-container">
+                                        <div class="progress-bar">
+                                            <div class="progress-fill xp-progress-default" id="xpProgressFill"></div>
+                                            <svg class="progress-burst" id="xpBurst" viewBox="0 0 36 36"><circle cx="18" cy="18" r="16" fill="#ffd700" opacity="0.7"/><circle cx="18" cy="18" r="10" fill="#8b5cf6" opacity="0.5"/></svg>
+                                        </div>
+                                    </div>
+                                    <div class="progress-text">
+                                        <span class="progress-current">3,420 XP</span>
+                                        <span class="progress-total">/ 5,000 XP</span>
+                                    </div>
+                                </div>
+
+                                <div class="level-stats">
+                                    <div class="stat-box animated-badge">
+                                        <i class="fa-solid fa-fire"></i>
+                                        <span data-i18n="12 Day Streak">12 Day Streak</span>
+                                    </div>
+                                    <div class="stat-box animated-badge">
+                                        <i class="fa-solid fa-medal"></i>
+                                        <span data-i18n="8 Achievements">8 Achievements</span>
+                                    </div>
+                                    <div class="stat-box animated-badge">
+                                        <i class="fa-solid fa-crown"></i>
+                                        <span data-i18n="Elite Rank">Elite Rank</span>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <!-- Gamified: Daily Quest Card — ELITE LOCKED -->
+                              <div class="daily-quest-card glass-card">
+                                <div class="quest-header">
+                                  <i class="fa-solid fa-bolt"></i> <span data-i18n="Daily Quest">Daily Quest</span>
+                                </div>
+                                <div class="quest-body">
+                                  <span class="quest-title" data-i18n="Complete 2 Quests Today">Complete 2 Quests Today</span>
+                                  <span class="quest-reward"><i class="fa-solid fa-coins"></i> +100 XP</span>
+                                </div>
+                                <button class="quest-btn" data-i18n="Start Quest">Start Quest</button>
+                              </div>
+
+                            <!-- Gamified: Floating XP Counter -->
+                            <div class="floating-xp">
+                              <i class="fa-solid fa-coins"></i> <span id="xpCount">3,420</span> XP
+                            </div>
+
+                            <!-- Confetti Container for Achievements -->
+                            <div id="confetti-container"></div>
+
+                            <!-- Analytics Charts -->
+                            <div class="charts-section">
+                                <div class="chart-container">
+                                  <h3 data-i18n="Hours Studied by Game">Hours Studied by Game</h3>
+                                    <div class="doughnut-chart">
+                                        <svg viewBox="0 0 120 120" class="chart-svg animated" id="studyChart">
+                                            <defs>
+                                              <linearGradient id="xpGrad" x1="0" y1="0" x2="1" y2="1">
+                                                <stop offset="0%" stop-color="#ffd700"/>
+                                                <stop offset="100%" stop-color="#8b5cf6"/>
+                                              </linearGradient>
+                                            </defs>
+                                            <circle cx="60" cy="60" r="48"></circle>
+                                            <circle cx="60" cy="60" r="48" class="progress" id="studyProgress"></circle>
+                                        </svg>
+                                        <div class="chart-center">
+                                            <strong>120h</strong>
+                                        </div>
+                                    </div>
+                                    <div class="chart-legend">
+                                        <div class="legend-item"><span class="legend-color legend-hours-gradient"></span> <span data-i18n="Study Hours Breakdown">Study Hours Breakdown</span></div>
+                                    </div>
+                                </div>
+
+                                <div class="chart-container">
+                                      <h3 data-i18n="Time by Mode">Time by Mode</h3>
+                                    <div class="doughnut-chart">
+                                        <svg viewBox="0 0 120 120" class="chart-svg animated" id="modeChart">
+                                            <defs>
+                                              <linearGradient id="xpGrad2" x1="0" y1="0" x2="1" y2="1">
+                                                <stop offset="0%" stop-color="#8b5cf6"/>
+                                                <stop offset="100%" stop-color="#06b6d4"/>
+                                              </linearGradient>
+                                            </defs>
+                                            <circle cx="60" cy="60" r="48"></circle>
+                                            <circle cx="60" cy="60" r="48" class="progress mode-progress-gradient" id="modeProgress"></circle>
+                                        </svg>
+                                        <div class="chart-center">
+                                            <strong>120h</strong>
+                                        </div>
+                                    </div>
+                                    <div class="chart-legend">
+                                        <div class="legend-item"><span class="legend-color legend-mode-gradient"></span> <span data-i18n="Time by Mode Breakdown">Time by Mode Breakdown</span></div>
+                                    </div>
+                                </div>
+                                                            <!-- Theme Switcher — Light & Cyberpunk are Elite -->
+                                                            <div class="theme-switcher">
+                                                              <button class="theme-btn" id="themeDark" data-i18n="Dark">Dark</button>
+                                                              <button class="theme-btn" id="themeLight" data-i18n="Light">Light</button>
+                                                              <button class="theme-btn" id="themeCyber" data-i18n="Cyberpunk">Cyberpunk</button>
+                                                            </div>
+                            </div>
+                        </div>
+                    </div>
+                </section>
+
+                <section class="invite-section">
+                    <div class="invite-header">
+                    <h2><i class="fa-solid fa-share-nodes"></i> <span data-i18n="Invite Friends">Invite Friends</span></h2>
+                    <p data-i18n="Share SlidePlayer with your classmates">Share SlidePlayer with your classmates</p>
+                    </div>
+                    <div class="invite-content">
+                        <div class="invite-box">
+                            <div class="invite-icon"><i class="fa-solid fa-envelope"></i></div>
+                            <div class="invite-text">
+                        <span class="invite-title" data-i18n="Send Invite">Send Invite</span>
+                        <span class="invite-desc" data-i18n="Invite classmates via email">Invite classmates via email</span>
+                            </div>
+                      <button class="invite-btn" data-i18n="Invite">Invite</button>
+                        </div>
+                        <div class="invite-box">
+                            <div class="invite-icon"><i class="fa-solid fa-link"></i></div>
+                            <div class="invite-text">
+                        <span class="invite-title" data-i18n="Share Link">Share Link</span>
+                        <span class="invite-desc" data-i18n="Copy your unique referral link">Copy your unique referral link</span>
+                            </div>
+                      <button class="invite-btn" data-i18n="Copy Link">Copy Link</button>
+                        </div>
+                    </div>
+                </section>
+
+                <section class="time-display-section">
+                    <div class="time-card">
+                        <div class="time-content">
+                            <div class="date-display">
+                              <span class="time-label" data-i18n="Today">Today</span>
+                                <span class="current-date" id="currentDate">May 8, 2026</span>
+                            </div>
+                            <div class="time-display-large">
+                                <span class="current-time" id="currentTime">12:34 PM</span>
+                                <span class="time-period" id="timePeriod">CST</span>
+                            </div>
+                        </div>
+                    </div>
+                </section>
+            </div>
+
+            <div class="right-sidebar">
+                <!-- Leaderboard — PREMIUM LOCKED -->
+                <div class="feature-gate" data-requires="premium" data-feature="Elite Leaderboard" data-desc="See the full Elite Leaderboard and compete with top students globally. Unlock with Premium.">
+                <section class="leaderboard">
+                    <div class="leaderboard-header">
+                    <h2><span data-i18n="ELITE PLAYERS">ELITE PLAYERS</span> <span class="paid-tag premium-tag premium-tag-spaced"><i class="fa-solid fa-crown"></i> <span data-i18n="PREMIUM">PREMIUM</span></span></h2>
+                    <span class="elite-badge" data-i18n="★ ELITE">★ ELITE</span>
+                    </div>
+                    <div class="leaderboard-list">
+                        <div class="leaderboard-item">
+                            <img src="https://picsum.photos/48/48?random=2" alt="Player" class="player-avatar">
+                            <div class="player-info">
+                                <span class="player-name">ShadowNinja</span>
+                              <span class="player-rank" data-i18n="Elite Player">Elite Player</span>
+                            </div>
+                            <span class="player-points">8,547 PTS</span>
+                        </div>
+                        <div class="leaderboard-item">
+                            <img src="https://picsum.photos/48/48?random=3" alt="Player" class="player-avatar">
+                            <div class="player-info">
+                                <span class="player-name">PhoenixRising</span>
+                              <span class="player-rank" data-i18n="Elite Player">Elite Player</span>
+                            </div>
+                            <span class="player-points">7,923 PTS</span>
+                        </div>
+                        <div class="leaderboard-item">
+                            <img src="https://picsum.photos/48/48?random=4" alt="Player" class="player-avatar">
+                            <div class="player-info">
+                                <span class="player-name">VortexKing</span>
+                              <span class="player-rank" data-i18n="Elite Player">Elite Player</span>
+                            </div>
+                            <span class="player-points">7,654 PTS</span>
+                        </div>
+                        <div class="leaderboard-item">
+                            <img src="https://picsum.photos/48/48?random=5" alt="Player" class="player-avatar">
+                            <div class="player-info">
+                                <span class="player-name">CyberVenom</span>
+                              <span class="player-rank" data-i18n="Elite Player">Elite Player</span>
+                            </div>
+                            <span class="player-points">7,421 PTS</span>
+                        </div>
+                        <div class="leaderboard-item">
+                            <img src="https://picsum.photos/48/48?random=6" alt="Player" class="player-avatar">
+                            <div class="player-info">
+                                <span class="player-name">LunaEclipse</span>
+                              <span class="player-rank" data-i18n="Elite Player">Elite Player</span>
+                            </div>
+                            <span class="player-points">7,189 PTS</span>
+                        </div>
+                        <div class="leaderboard-item">
+                            <img src="https://picsum.photos/48/48?random=7" alt="Player" class="player-avatar">
+                            <div class="player-info">
+                                <span class="player-name">IronStorm</span>
+                              <span class="player-rank" data-i18n="Elite Player">Elite Player</span>
+                            </div>
+                            <span class="player-points">6,982 PTS</span>
+                        </div>
+                    </div>
+                </section>
+                <div class="gate-overlay gate-overlay-sm"><div class="gate-overlay-inner"><i class="fa-solid fa-lock"></i><span data-i18n="Premium — Leaderboard">Premium — Leaderboard</span><button class="gate-unlock-btn" data-i18n="Unlock">Unlock</button></div></div>
+                </div><!-- /feature-gate leaderboard -->
+
+                <section class="system-comms">
+                    <div class="comms-header">
+                    <h2 data-i18n="SYSTEM COMMS">SYSTEM COMMS</h2>
+                        <i class="fa-solid fa-bell"></i>
+                    </div>
+                  <div class="comms-list" id="liveCommsFeed"></div>
+                </section>
+            </div><!-- /right-sidebar -->
+        </div><!-- /content-area -->
+    </main>
+
+    <footer>
+      <p data-i18n="© 2026 SlidePlay. All Rights Reserved.">© 2026 SlidePlay. All Rights Reserved.</p>
+    </footer>
+
+    <script>
+                                            // Theme Switcher
+                                            function setTheme(theme) {
+                                                const body = document.body;
+                                                body.classList.remove('dark-mode','light-mode','cyberpunk-mode');
+                                                document.querySelectorAll('.theme-btn').forEach(btn=>btn.classList.remove('active'));
+                                                if(theme==='dark') { body.classList.add('dark-mode'); document.getElementById('themeDark').classList.add('active'); }
+                                                if(theme==='light') { body.classList.add('light-mode'); document.getElementById('themeLight').classList.add('active'); }
+                                                if(theme==='cyber') { body.classList.add('cyberpunk-mode'); document.getElementById('themeCyber').classList.add('active'); }
+                                                localStorage.setItem('slideplayTheme', theme+'-mode');
+                                            }
+                                            document.addEventListener('DOMContentLoaded',()=>{
+                                                document.getElementById('themeDark').onclick=()=>setTheme('dark');
+                                                document.getElementById('themeLight').onclick=()=>setTheme('light');
+                                                document.getElementById('themeCyber').onclick=()=>setTheme('cyber');
+                                                // Set initial theme
+                                                const savedTheme = localStorage.getItem('slideplayTheme');
+                                                if(savedTheme) setTheme(savedTheme.replace('-mode',''));
+                                                else setTheme('dark');
+                                            });
+
+                                            // ── Populate user name from localStorage ──────────────
+                                            document.addEventListener('DOMContentLoaded', () => {
+                                                const email = localStorage.getItem('sp_user_email') || '';
+                                                const raw = localStorage.getItem('sp_user_displayName')
+                                                    || email.split('@')[0]
+                                                    || 'Player';
+                                                // Title-case the name
+                                                const display = raw.replace(/\b\w/g, c => c.toUpperCase());
+                                                const first = display.split(/[\s._]/)[0];
+                                                const el1 = document.getElementById('topNavName');
+                                                const el2 = document.getElementById('sideNavName');
+                                                const el3 = document.getElementById('welcomeName');
+                                                if (el1) el1.textContent = display.toUpperCase();
+                                                if (el2) el2.textContent = display;
+                                                if (el3) el3.textContent = first;
+
+                                                const badge = document.getElementById('topEmailVerifyBadge');
+                                                if (badge) {
+                                                  const verified = String(localStorage.getItem('sp_user_email_verified') || '').toLowerCase() === 'true';
+                                                  if (verified) {
+                                                    badge.classList.remove('pending');
+                                                    badge.classList.add('verified');
+                                                    badge.innerHTML = '<i class="fa-solid fa-circle-check"></i> Email Verified';
+                                                  } else {
+                                                    badge.classList.remove('verified');
+                                                    badge.classList.add('pending');
+                                                    badge.innerHTML = '<i class="fa-solid fa-envelope-circle-check"></i> Email Pending';
+                                                  }
+                                                }
+                                            });
+
+                                            // Animated XP Bar Burst
+                                            function triggerXPBurst() {
+                                                const burst = document.getElementById('xpBurst');
+                                                if(!burst) return;
+                                                burst.classList.remove('active');
+                                                void burst.offsetWidth; // force reflow
+                                                burst.classList.add('active');
+                                                // Confetti burst
+                                                launchConfetti();
+                                                playSound('levelup');
+                                            }
+                                            // Animate XP bar on load
+                                            document.addEventListener('DOMContentLoaded',()=>{
+                                                const fill = document.getElementById('xpProgressFill');
+                                                if(fill) {
+                                                    fill.style.width = '0%';
+                                                    setTimeout(()=>{ fill.style.width = '72%'; triggerXPBurst(); }, 600);
+                                                }
+                                            });
+
+                                            // Animate Progress Rings
+                                            function animateProgressRing(id, percent) {
+                                                const ring = document.getElementById(id);
+                                                if(ring) {
+                                                    const total = 2 * Math.PI * 48; // circumference
+                                                    ring.style.setProperty('--progress', (total * (1 - percent/100)).toFixed(2));
+                                                }
+                                            }
+                                            document.addEventListener('DOMContentLoaded',()=>{
+                                                animateProgressRing('studyProgress', 72);
+                                                animateProgressRing('modeProgress', 60);
+                                            });
+
+                                            // Micro-interaction Sound
+                                            function playSound(type) {
+                                                let url = '';
+                                                if(type==='levelup') url = 'https://cdn.pixabay.com/audio/2022/10/16/audio_12b6b8b6b7.mp3';
+                                                if(!url) return;
+                                                const audio = new Audio(url); audio.volume = 0.18; audio.play();
+                                            }
+                                    // Animated SVG Background
+                                    function animateSVGBackground() {
+                                        const svg = document.getElementById('svg-bg');
+                                        if (!svg) return;
+                                        svg.innerHTML = '';
+                                        const w = window.innerWidth, h = window.innerHeight;
+                                        svg.setAttribute('width', w);
+                                        svg.setAttribute('height', h);
+                                        for (let i = 0; i < 18; i++) {
+                                            const circle = document.createElementNS('http://www.w3.org/2000/svg','circle');
+                                            const cx = Math.random() * w;
+                                            const cy = Math.random() * h;
+                                            const r = 60 + Math.random() * 120;
+                                            circle.setAttribute('cx', cx);
+                                            circle.setAttribute('cy', cy);
+                                            circle.setAttribute('r', r);
+                                            circle.setAttribute('fill', `url(#grad${i%3})`);
+                                            circle.setAttribute('opacity', 0.18 + Math.random()*0.12);
+                                            svg.appendChild(circle);
+                                        }
+                                        // Gradients
+                                        const defs = document.createElementNS('http://www.w3.org/2000/svg','defs');
+                                        for (let i = 0; i < 3; i++) {
+                                            const grad = document.createElementNS('http://www.w3.org/2000/svg','radialGradient');
+                                            grad.setAttribute('id',`grad${i}`);
+                                            grad.innerHTML = `<stop offset='0%' stop-color='${i===0?'#ffd700':i===1?'#8b5cf6':'#06b6d4'}' stop-opacity='0.7'/><stop offset='100%' stop-color='#0b1020' stop-opacity='0.1'/>`;
+                                            defs.appendChild(grad);
+                                        }
+                                        svg.appendChild(defs);
+                                    }
+                                    window.addEventListener('resize', animateSVGBackground);
+                                    document.addEventListener('DOMContentLoaded', animateSVGBackground);
+
+                                    // Motivational Quote Ticker
+                                    const quotes = [
+                                        'Every session counts. Keep pushing! 💪',
+                                        'Consistency is the highest form of skill.',
+                                        'You are making solid progress. Stay sharp.',
+                                        'Short sessions still build skill. Try to hit 15 minutes today.',
+                                        'Your best improvement comes after the next mistake — stay in the game.',
+                                        'Patterns are forming — keep going.',
+                                        'Level up your mind, not just your score.',
+                                        'You are one quest away from a breakthrough.',
+                                        'Great focus! Retention rate increases with active play.',
+                                        'Start a daily streak — even 10 minutes a day builds mastery.'
+                                    ];
+                                    function rotateQuote() {
+                                        const ticker = document.getElementById('quoteTicker');
+                                        if (!ticker) return;
+                                        const idx = Math.floor(Date.now() / 10000) % quotes.length;
+                                        ticker.textContent = quotes[idx];
+                                    }
+                                    setInterval(rotateQuote, 3000);
+                                    document.addEventListener('DOMContentLoaded', rotateQuote);
+                            // Start Learning — gate check (upload limit, uses sp_upload_tries key)
+                            document.addEventListener('DOMContentLoaded', function() {
+                                const btn = document.getElementById('startLearningBtn');
+                                if (!btn) return;
+
+                                function isPaidUser() {
+                                    try {
+                                        const sub = JSON.parse(localStorage.getItem('sp_student_subscription') || 'null');
+                                        return sub && sub.status !== 'cancelled' &&
+                                               (sub.plan === 'student_elite' || sub.plan === 'student_premium');
+                                    } catch(e) { return false; }
+                                }
+
+                                function getTriesLeft() {
+                                    if (isPaidUser()) return Infinity;
+                                    try {
+                                        const raw = JSON.parse(localStorage.getItem('sp_upload_tries') || 'null');
+                                        const d = new Date();
+                                        const jan1 = new Date(d.getFullYear(), 0, 1);
+                                        const week = Math.ceil(((d - jan1) / 86400000 + jan1.getDay() + 1) / 7);
+                                        const key = d.getFullYear() + '-W' + week;
+                                        if (raw && raw.week === key) return Math.max(0, 5 - raw.count);
+                                    } catch(e) {}
+                                    return 5;
+                                }
+
+                                // Show remaining count badge below the nav button
+                                if (!isPaidUser()) {
+                                    const left = getTriesLeft();
+                                    const li = btn.closest('li') || btn.parentElement;
+                                    if (li) {
+                                        const badge = document.createElement('small');
+                                        badge.id = 'startLearningBadge';
+                                        badge.style.cssText = 'display:block;text-align:center;margin-top:4px;font-size:0.7rem;font-family:Poppins,sans-serif;color:' + (left === 0 ? '#f87171' : left <= 1 ? '#fbbf24' : '#5ce8ff') + ';';
+                                        badge.textContent = left === 0 ? '\u26a0 Weekly limit reached' : left + ' slot' + (left === 1 ? '' : 's') + ' left';
+                                        li.appendChild(badge);
+                                    }
+                                }
+
+                                // Intercept click when limit reached
+                                btn.addEventListener('click', function(e) {
+                                    if (getTriesLeft() === 0) {
+                                        e.preventDefault();
+                                        if (typeof window.openGateModalDirect === 'function') {
+                                            window.openGateModalDirect('Unlimited Uploads',
+                                                'You have used all 5 free uploads this week. Upgrade to Elite for unlimited weekly uploads.',
+                                                'elite');
+                                        }
+                                    }
+                                });
+                            });
+                    // Quests Modal Logic
+                    function closeQuestsModal() {
+                        document.getElementById('quests-modal').classList.add('modal-hidden');
+                    }
+                    function showQuestsModal() {
+                        // Read progress from localStorage
+                        let progress = [];
+                        try {
+                            progress = JSON.parse(localStorage.getItem('sp_class_progress') || '[]');
+                        } catch (_) {}
+                        const storySessions = progress.filter(s => (s.game || '').toLowerCase().includes('story'));
+                        const questsList = document.getElementById('quests-list');
+                        questsList.innerHTML = '';
+
+                        // Check paid tier for quest detail visibility
+                        let questTier = 0;
+                        try {
+                            const sub = JSON.parse(localStorage.getItem('sp_student_subscription') || 'null');
+                            if (sub && sub.plan) {
+                                if (sub.plan === 'student_elite') questTier = 1;
+                                else if (sub.plan === 'student_premium') questTier = 2;
+                            }
+                        } catch(e) {}
+
+                        if (storySessions.length === 0) {
+                            questsList.innerHTML = '<li style="color:#7c8db5;font-family:Rajdhani,sans-serif;">No Story Mode quests started yet.</li>';
+                        } else {
+                            storySessions.forEach((s, idx) => {
+                                const li = document.createElement('li');
+                                li.style.cssText = 'margin-bottom:14px;padding:12px 16px;background:rgba(139,92,246,0.07);border:1px solid rgba(139,92,246,0.2);border-radius:10px;position:relative;overflow:hidden;';
+                                if (questTier > 0) {
+                                    // Full detail for paid users
+                                    li.innerHTML = `
+                                        <strong style="font-family:Orbitron,sans-serif;font-size:0.85rem;color:#e2e8f0;">${s.game || 'Story Mode'}</strong><br>
+                                        <span style="color:#8b5cf6;font-size:0.82rem;">${s.date || 'Unknown date'}</span>
+                                        &mdash;
+                                        <span style="color:#06b6d4;font-size:0.82rem;">${s.completion || 0}% complete</span>
+                                        ${s.score != null ? '<br><span style="color:#ffd700;font-size:0.78rem;">Score: ' + s.score + '</span>' : ''}
+                                        ${s.xp != null ? '<span style="color:#34d399;font-size:0.78rem;margin-left:10px;">+' + s.xp + ' XP</span>' : ''}
+                                    `;
+                                } else {
+                                    // Teaser: show game name but blur the details
+                                    li.innerHTML = `
+                                        <strong style="font-family:Orbitron,sans-serif;font-size:0.85rem;color:#e2e8f0;">${s.game || 'Story Mode'}</strong><br>
+                                        <span style="filter:blur(5px);user-select:none;color:#8b5cf6;font-size:0.82rem;pointer-events:none;">██████████</span>
+                                        &mdash;
+                                        <span style="filter:blur(5px);user-select:none;color:#06b6d4;font-size:0.82rem;pointer-events:none;">██% complete</span><br>
+                                        <span style="font-size:0.75rem;color:#ffd700;font-family:Orbitron,sans-serif;opacity:0.9;">
+                                            <i class="fa-solid fa-lock" style="margin-right:4px;"></i>Upgrade to Elite to see full quest details
+                                        </span>
+                                    `;
+                                    // Clicking a blurred row opens the gate
+                                    li.style.cursor = 'pointer';
+                                    li.addEventListener('click', function() {
+                                        document.getElementById('quests-modal').classList.add('modal-hidden');
+                                        if (typeof openGateModalDirect === 'function') {
+                                            openGateModalDirect('Quest Details', 'Upgrade to Elite to see full quest history, scores, XP earned, and completion dates.', 'elite');
+                                        }
+                                    });
+                                }
+                                questsList.appendChild(li);
+                            });
+
+                            // Show upgrade nudge banner for free users
+                            if (questTier === 0) {
+                                const nudge = document.createElement('li');
+                                nudge.style.cssText = 'margin-top:10px;padding:10px 14px;background:rgba(255,215,0,0.07);border:1px dashed rgba(255,215,0,0.3);border-radius:8px;font-size:0.82rem;color:#ffd700;font-family:Orbitron,sans-serif;cursor:pointer;text-align:center;';
+                                nudge.innerHTML = '<i class="fa-solid fa-unlock-keyhole"></i> Unlock full quest history with Elite';
+                                nudge.addEventListener('click', function() {
+                                    document.getElementById('quests-modal').classList.add('modal-hidden');
+                                    if (typeof openGateModalDirect === 'function') {
+                                        openGateModalDirect('Quest Details', 'See your full quest history, scores, XP, and completion dates with Student Elite.', 'elite');
+                                    }
+                                });
+                                questsList.appendChild(nudge);
+                            }
+                        }
+                        document.getElementById('quests-modal').classList.remove('modal-hidden');
+                    }
+                    document.addEventListener('DOMContentLoaded', function() {
+                        const questsBtn = document.getElementById('showQuests');
+                        if (questsBtn) {
+                            questsBtn.addEventListener('click', function(e) {
+                                e.preventDefault();
+                                showQuestsModal();
+                            });
+                        }
+                    });
+            // Confetti burst for achievements
+            function launchConfetti() {
+                const confettiColors = ['#ffd700', '#8b5cf6', '#5ce8ff', '#ff7ed1', '#fff', '#06b6d4'];
+                const container = document.getElementById('confetti-container');
+                for (let i = 0; i < 32; i++) {
+                    const confetti = document.createElement('div');
+                    confetti.className = 'confetti';
+                    confetti.style.background = confettiColors[Math.floor(Math.random() * confettiColors.length)];
+                    confetti.style.left = Math.random() * 100 + 'vw';
+                    confetti.style.animationDelay = (Math.random() * 0.7) + 's';
+                    confetti.style.width = confetti.style.height = (8 + Math.random() * 10) + 'px';
+                    container.appendChild(confetti);
+                    setTimeout(() => confetti.remove(), 2200);
+                }
+            }
+
+            // Example: Launch confetti when an achievement is unlocked
+            document.addEventListener('DOMContentLoaded', () => {
+                const commsItems = document.querySelectorAll('.comms-item.achievement');
+                commsItems.forEach(item => {
+                    item.addEventListener('click', launchConfetti);
+                });
+            });
+
+          function safeReadJson(key, fallback) {
+            try {
+              return JSON.parse(localStorage.getItem(key) || 'null') ?? fallback;
+            } catch (_) {
+              return fallback;
+            }
+          }
+
+          function formatLiveAge(timestamp) {
+            if (!timestamp) return 'Live now';
+            const elapsed = Math.max(0, Date.now() - timestamp);
+            const minutes = Math.floor(elapsed / 60000);
+            if (minutes < 1) return 'Just now';
+            if (minutes === 1) return '1 min ago';
+            return `${minutes} mins ago`;
+          }
+
+          function buildStudentNotificationData() {
+            const displayName = localStorage.getItem('sp_user_displayName') || localStorage.getItem('sp_user_name') || (localStorage.getItem('sp_user_email') || 'Student').split('@')[0] || 'Student';
+            const email = localStorage.getItem('sp_user_email') || '';
+            const notifications = [];
+
+            notifications.push({
+              kind: 'update',
+              icon: 'fa-user-check',
+              title: 'Account',
+              text: email ? `Signed in as ${displayName} (${email})` : `Signed in as ${displayName}`,
+              time: 'Live now',
+              unread: false
+            });
+
+            const sub = safeReadJson('sp_student_subscription', null);
+            if (sub && (sub.plan || sub.status)) {
+              notifications.push({
+                kind: 'achievement',
+                icon: 'fa-crown',
+                title: 'Plan Status',
+                text: `${String(sub.plan || sub.status).replace(/_/g, ' ')}${sub.status && sub.plan ? ` • ${sub.status}` : ''}`,
+                time: 'Live now',
+                unread: true
+              });
+            }
+
+            const activeSession = safeReadJson('sp_active_session', null);
+            if (activeSession && activeSession.code) {
+              notifications.push({
+                kind: 'update',
+                icon: 'fa-signal',
+                title: 'Live Session',
+                text: `Code ${activeSession.code} • ${activeSession.status || 'waiting'}`,
+                time: formatLiveAge(activeSession.joinedAt),
+                unread: true
+              });
+            }
+
+            const progress = safeReadJson('sp_class_progress', []);
+            if (Array.isArray(progress) && progress.length) {
+              const latest = progress[progress.length - 1];
+              const label = typeof latest === 'string' ? latest : (latest?.title || latest?.name || 'Progress update');
+              notifications.push({
+                kind: 'achievement',
+                icon: 'fa-chart-line',
+                title: 'Progress',
+                text: label,
+                time: 'Live now',
+                unread: false
+              });
+            }
+
+            const uploads = safeReadJson('sp_upload_tries', null);
+            if (uploads) {
+              const count = typeof uploads === 'number' ? uploads : Number(uploads.used || uploads.count || 0);
+              notifications.push({
+                kind: 'maintenance',
+                icon: 'fa-folder-open',
+                title: 'Upload Activity',
+                text: `${count} real upload attempt${count === 1 ? '' : 's'} recorded`,
+                time: 'Live now',
+                unread: false
+              });
+            }
+
+            if (notifications.length === 1) {
+              notifications.push({
+                kind: 'update',
+                icon: 'fa-wifi',
+                title: 'No live activity yet',
+                text: 'Join a class or start a live session to see real notifications here.',
+                time: 'Live now',
+                unread: false
+              });
+            }
+
+            return notifications;
+          }
+
+          function renderLiveNotifications() {
+            const feed = document.getElementById('notificationFeed');
+            const commsFeed = document.getElementById('liveCommsFeed');
+            const items = buildStudentNotificationData();
+
+            if (feed) {
+              feed.innerHTML = items.map((item) => `
+                <div class="notification-item${item.unread ? ' notification-unread' : ''}">
+                  <div class="notification-icon"><i class="fa-solid ${item.icon}"></i></div>
+                  <div>
+                    <span class="notification-title">${item.title}</span>
+                    <span class="notification-text">${item.text}</span>
+                  </div>
+                </div>
+              `).join('');
+            }
+
+            if (commsFeed) {
+              commsFeed.innerHTML = items.map((item) => `
+                <div class="comms-item ${item.kind}">
+                  <div class="comms-icon"><i class="fa-solid ${item.icon}"></i></div>
+                  <div class="comms-content">
+                    <span class="comms-title">${item.title}</span>
+                    <span class="comms-message">${item.text}</span>
+                    <span class="comms-time">${item.time}</span>
+                  </div>
+                </div>
+              `).join('');
+            }
+
+            const dot = document.querySelector('#notificationButton .notification-dot');
+            if (dot) {
+              dot.style.display = items.some((item) => item.unread) ? '' : 'none';
+            }
+          }
+
+          function subscribeToLiveSessionNotifications() {
+            const activeSession = safeReadJson('sp_active_session', null);
+            if (!window.SessionDB || !activeSession || !activeSession.code) return;
+
+            try {
+              SessionDB.listenSession(activeSession.code, (session) => {
+                localStorage.setItem('sp_active_session', JSON.stringify({
+                  code: activeSession.code,
+                  name: session?.name || session?.host || activeSession.name || 'Live Session',
+                  status: session?.status || activeSession.status || 'waiting',
+                  joinedAt: activeSession.joinedAt || Date.now()
+                }));
+                renderLiveNotifications();
+              });
+            } catch (_) {}
+          }
+      const notificationButton = document.getElementById('notificationButton');
+      const notificationDropdown = document.getElementById('notificationDropdown');
+
+      notificationButton.addEventListener('click', () => {
+        const isHidden = notificationDropdown.classList.toggle('hidden');
+        notificationButton.setAttribute('aria-expanded', String(!isHidden));
+      });
+
+      document.addEventListener('click', (event) => {
+        if (!notificationButton.contains(event.target) && !notificationDropdown.contains(event.target)) {
+          notificationDropdown.classList.add('hidden');
+          notificationButton.setAttribute('aria-expanded', 'false');
+        }
+      });
+
+      // Live time display
+      function updateTime() {
+        const now = new Date();
+        const timeElement = document.getElementById('currentTime');
+        const dateElement = document.getElementById('currentDate');
+        
+        const hours = String(now.getHours()).padStart(2, '0');
+        const minutes = String(now.getMinutes()).padStart(2, '0');
+        timeElement.textContent = `${hours}:${minutes}`;
+        
+        const options = { month: 'long', day: 'numeric', year: 'numeric' };
+        dateElement.textContent = now.toLocaleDateString('en-US', options);
+      }
+      
+      updateTime();
+      setInterval(updateTime, 60000);
+      renderLiveNotifications();
+      subscribeToLiveSessionNotifications();
+
+      window.addEventListener('storage', renderLiveNotifications);
+
+      // Invite button functionality
+      const inviteButtons = document.querySelectorAll('.invite-btn');
+      function showInlineToast(msg, color) {
+        const t = document.createElement('div');
+        t.textContent = msg;
+        t.style.cssText = `position:fixed;bottom:28px;left:50%;transform:translateX(-50%) translateY(20px);background:${color||'#1e293b'};color:#fff;padding:10px 22px;border-radius:10px;font-size:0.85rem;font-family:Poppins,sans-serif;box-shadow:0 4px 20px rgba(0,0,0,0.4);z-index:9999;opacity:0;transition:all 0.3s ease;pointer-events:none;`;
+        document.body.appendChild(t);
+        requestAnimationFrame(() => { t.style.opacity='1'; t.style.transform='translateX(-50%) translateY(0)'; });
+        setTimeout(() => { t.style.opacity='0'; setTimeout(() => t.remove(), 400); }, 2500);
+      }
+
+      inviteButtons.forEach((btn, index) => {
+        btn.addEventListener('click', () => {
+          if (index === 0) {
+            const email = prompt('Enter your classmate\'s email address:');
+            if (email && email.includes('@')) {
+              showInlineToast('✉ Invite sent to ' + email, 'rgba(139,92,246,0.9)');
+            }
+          } else {
+            const link = 'https://slideplay.com/join/' + (localStorage.getItem('sp_user_email') || 'student').split('@')[0] + '-123';
+            navigator.clipboard.writeText(link)
+              .then(() => showInlineToast('🔗 Referral link copied!', 'rgba(6,182,212,0.9)'))
+              .catch(() => showInlineToast('⚠ Could not copy — try manually', 'rgba(239,68,68,0.9)'));
+          }
+        });
+      });
+    </script>
+
+    <!-- ══ Premium Gate System ═══════════════════════════════════ -->
+    <script>
+    (function() {
+      /* ── Plan tiers ── */
+      const TIER = { free: 0, student_elite: 1, student_premium: 2 };
+      const REQUIRED = { elite: 1, premium: 2 };
+      const PLAN_NAMES = { student_elite: 'Student Elite', student_premium: 'Student Premium' };
+      const SUB_KEY = 'sp_student_subscription';
+
+      /* ── Read current plan from localStorage ── */
+      function currentTier() {
+        try {
+          const sub = JSON.parse(localStorage.getItem(SUB_KEY) || 'null');
+          if (!sub || !sub.plan) return 0;
+          return TIER[sub.plan] ?? 0;
+        } catch(e) { return 0; }
+      }
+
+      /* ── Gate state ── */
+      let gateTargetPlan = 'student_elite';
+
+      /* ── Apply gates on load ── */
+      function applyGates() {
+        const tier = currentTier();
+
+        /* Block wrappers */
+        document.querySelectorAll('.feature-gate[data-requires]').forEach(function(gate) {
+          const req = gate.getAttribute('data-requires');
+          const reqTier = REQUIRED[req] || 1;
+          const overlay = gate.querySelector('.gate-overlay');
+          if (tier >= reqTier) {
+            /* Unlocked */
+            gate.classList.add('gate-unlocked');
+            if (overlay) overlay.style.display = 'none';
+          } else {
+            gate.classList.remove('gate-unlocked');
+            if (overlay) overlay.style.display = 'flex';
+            gate.setAttribute('data-locked', 'true');
+          }
+        });
+
+        /* Inline gated elements (stat boxes) */
+        document.querySelectorAll('.feature-gate-inline[data-requires]').forEach(function(el) {
+          const req = el.getAttribute('data-requires');
+          const reqTier = REQUIRED[req] || 1;
+          if (tier >= reqTier) {
+            el.classList.add('gate-unlocked');
+            el.style.cursor = 'default';
+            const lockBadge = el.querySelector('.paid-tag');
+            if (lockBadge) lockBadge.style.display = 'none';
+          } else {
+            el.style.cursor = 'pointer';
+            el.addEventListener('click', handleGatedClick, { once: false });
+          }
+        });
+
+        /* Gated nav links */
+        document.querySelectorAll('.gated-nav-link[data-requires]').forEach(function(link) {
+          const req = link.getAttribute('data-requires');
+          const reqTier = REQUIRED[req] || 1;
+          if (tier >= reqTier) {
+            link.removeAttribute('data-locked');
+            const lockIcon = link.querySelector('.fa-lock');
+            if (lockIcon) lockIcon.remove();
+          } else {
+            link.addEventListener('click', function(e) {
+              e.preventDefault();
+              openGateModal(link);
+            });
+          }
+        });
+
+        /* Gated theme buttons */
+        document.querySelectorAll('.theme-btn-gated[data-requires]').forEach(function(btn) {
+          const req = btn.getAttribute('data-requires');
+          const reqTier = REQUIRED[req] || 1;
+          if (tier >= reqTier) {
+            btn.classList.remove('theme-btn-gated');
+            const lockIcon = btn.querySelector('.fa-lock');
+            if (lockIcon) lockIcon.remove();
+          } else {
+            btn.addEventListener('click', function(e) {
+              e.stopPropagation();
+              openGateModal(btn);
+            });
+          }
+        });
+
+        /* Upgrade buttons in the locked-features-card */
+        document.querySelectorAll('.upgrade-btn-glass').forEach(function(btn) {
+          btn.addEventListener('click', function() {
+            gateTargetPlan = 'student_elite';
+            openGateModalDirect('Elite Features', 'Unlock Daily Quests, Themes, Achievements, XP Boosts and more.', 'elite');
+          });
+        });
+
+        /* Gate overlay unlock buttons */
+        document.querySelectorAll('.gate-unlock-btn').forEach(function(btn) {
+          btn.addEventListener('click', function(e) {
+            e.stopPropagation();
+            const gate = btn.closest('.feature-gate');
+            if (gate) openGateModal(gate);
+          });
+        });
+      }
+
+      function handleGatedClick(e) {
+        openGateModal(e.currentTarget);
+      }
+
+      function openGateModal(el) {
+        const feature  = el.getAttribute('data-feature')  || 'This Feature';
+        const desc     = el.getAttribute('data-desc')     || '';
+        const requires = el.getAttribute('data-requires') || 'elite';
+        openGateModalDirect(feature, desc, requires);
+      }
+
+      function openGateModalDirect(feature, desc, requires) {
+        gateTargetPlan = (requires === 'premium') ? 'student_premium' : 'student_elite';
+
+        const modal    = document.getElementById('premiumGateModal');
+        const titleEl  = document.getElementById('pgTitle');
+        const descEl   = document.getElementById('pgDesc');
+        const badgeEl  = document.getElementById('pgBadge');
+        const elitePl  = document.getElementById('pgPlanElite');
+        const premPl   = document.getElementById('pgPlanPremium');
+
+        if (titleEl)  titleEl.textContent  = feature;
+        if (descEl)   descEl.textContent   = desc;
+        if (badgeEl)  badgeEl.textContent  = (requires === 'premium') ? '★ PREMIUM FEATURE' : '⚡ ELITE FEATURE';
+        if (badgeEl)  badgeEl.className    = 'pg-badge ' + (requires === 'premium' ? 'pg-badge-premium' : '');
+
+        /* Highlight the minimum required plan */
+        if (elitePl)  elitePl.classList.toggle('pg-plan-active',  requires === 'elite');
+        if (premPl)   premPl.classList.toggle('pg-plan-active',   requires === 'premium');
+
+        if (modal) {
+          modal.style.display = 'flex';
+          document.body.style.overflow = 'hidden';
+        }
+      }
+
+      function closeGateModal() {
+        const modal = document.getElementById('premiumGateModal');
+        if (modal) {
+          modal.style.display = 'none';
+          document.body.style.overflow = '';
+        }
+      }
+
+      /* ── Payment redirects ── */
+      function payWithFast() {
+        /* Save where to return after payment */
+        sessionStorage.setItem('pg_return', window.location.href);
+        sessionStorage.setItem('pg_plan',   gateTargetPlan);
+        window.location.href = 'studentpayment.html?plan=' + gateTargetPlan + '&provider=payfast&return=' + encodeURIComponent(window.location.pathname);
+      }
+
+      function payWithStripe() {
+        sessionStorage.setItem('pg_return', window.location.href);
+        sessionStorage.setItem('pg_plan',   gateTargetPlan);
+        window.location.href = 'studentpayment.html?plan=' + gateTargetPlan + '&provider=stripe&return=' + encodeURIComponent(window.location.pathname);
+      }
+
+      /* ── Plan card click (select which plan to pay for) ── */
+      function setupPlanCardClick() {
+        document.querySelectorAll('.pg-plan[data-plan]').forEach(function(card) {
+          card.addEventListener('click', function() {
+            document.querySelectorAll('.pg-plan').forEach(c => c.classList.remove('pg-plan-active'));
+            card.classList.add('pg-plan-active');
+            gateTargetPlan = card.getAttribute('data-plan');
+          });
+        });
+      }
+
+      /* ── Handle return from payment page ── */
+      function handlePaymentReturn() {
+        const params = new URLSearchParams(window.location.search);
+        const payStatus = params.get('payment');
+        const provider  = params.get('provider');
+
+        if (payStatus === 'success') {
+          /* Simulate subscription write (payment.js will also do this via real API) */
+          const plan = params.get('plan') || sessionStorage.getItem('pg_plan') || 'student_elite';
+          const existing = JSON.parse(localStorage.getItem(SUB_KEY) || 'null');
+          if (!existing || existing.plan === 'free' || !existing.plan) {
+            const renewsOn = new Date();
+            renewsOn.setMonth(renewsOn.getMonth() + 1);
+            localStorage.setItem(SUB_KEY, JSON.stringify({
+              plan: plan,
+              renewsOn: renewsOn.toISOString().split('T')[0],
+              provider: provider || 'payfast',
+              activatedAt: new Date().toISOString()
+            }));
+          }
+          sessionStorage.removeItem('pg_plan');
+          sessionStorage.removeItem('pg_return');
+
+          /* Show unlock celebration */
+          showUnlockToast(plan);
+          applyGates(); /* re-run to unlock DOM */
+        }
+      }
+
+      function showUnlockToast(plan) {
+        const planName = PLAN_NAMES[plan] || 'Paid';
+        const toast = document.createElement('div');
+        toast.className = 'pg-toast';
+        toast.innerHTML = `<i class="fa-solid fa-circle-check"></i> <strong>${planName}</strong> activated! Your features are now unlocked.`;
+        document.body.appendChild(toast);
+        setTimeout(() => toast.classList.add('pg-toast-show'), 100);
+        setTimeout(() => { toast.classList.remove('pg-toast-show'); setTimeout(() => toast.remove(), 500); }, 4500);
+      }
+
+      /* ── Boot ── */
+      document.addEventListener('DOMContentLoaded', function() {
+        /* Wire close button */
+        const closeBtn = document.getElementById('pgClose');
+        if (closeBtn) closeBtn.addEventListener('click', closeGateModal);
+        document.getElementById('premiumGateModal').addEventListener('click', function(e) {
+          if (e.target === this) closeGateModal();
+        });
+
+        /* Wire pay buttons */
+        const pfBtn = document.getElementById('pgPayFast');
+        if (pfBtn) pfBtn.addEventListener('click', payWithFast);
+        const stBtn = document.getElementById('pgStripe');
+        if (stBtn) stBtn.addEventListener('click', payWithStripe);
+
+        setupPlanCardClick();
+        handlePaymentReturn();
+        applyGates();
+
+        /* Hide locked-features card for paid users */
+        const lockedCard = document.querySelector('.locked-features-card');
+        if (lockedCard && currentTier() >= 1) lockedCard.style.display = 'none';
+      });
+
+      /* Expose globally so other scripts can call it */
+      window.openGateModalDirect = openGateModalDirect;
+
+    })();
+    </script>
+
+  <script src="page-transition.js"></script>
+
+  <!-- JOIN SESSION STYLES & LOGIC -->
+  <style>
+    .join-session-card {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 1.2rem;
+      padding: 1.1rem 1.4rem;
+      border-radius: 1rem;
+      border: 1px solid rgba(92, 232, 255, 0.35);
+      background: linear-gradient(135deg, rgba(6, 182, 212, 0.1), rgba(139, 92, 246, 0.07));
+      margin-bottom: 1.4rem;
+      box-shadow: 0 0 28px rgba(6, 182, 212, 0.1);
+      flex-wrap: wrap;
+    }
+    .jsc-left {
+      display: flex;
+      align-items: center;
+      gap: 0.9rem;
+    }
+    .jsc-icon {
+      width: 3rem;
+      height: 3rem;
+      border-radius: 0.8rem;
+      background: linear-gradient(135deg, rgba(6, 182, 212, 0.3), rgba(139, 92, 246, 0.2));
+      border: 1px solid rgba(6, 182, 212, 0.4);
+      display: grid;
+      place-items: center;
+      font-size: 1.3rem;
+      color: #5ce8ff;
+      flex-shrink: 0;
+      box-shadow: 0 0 14px rgba(6, 182, 212, 0.25);
+    }
+    .join-session-card h3 {
+      font: 700 0.95rem "Orbitron", sans-serif;
+      color: #f0f4ff;
+      margin-bottom: 0.2rem;
+    }
+    .join-session-card p {
+      font-size: 0.82rem;
+      color: #a0a0a0;
+    }
+    .jsc-input-row {
+      display: flex;
+      align-items: center;
+      gap: 0.55rem;
+      flex-shrink: 0;
+    }
+    #joinCodeInput {
+      width: 160px;
+      padding: 0.65rem 0.85rem;
+      border-radius: 0.6rem;
+      border: 1px solid rgba(255, 255, 255, 0.1);
+      background: rgba(255, 255, 255, 0.05);
+      color: #fff;
+      font: 700 1rem "Orbitron", monospace;
+      letter-spacing: 0.12em;
+      text-transform: uppercase;
+      outline: none;
+      transition: border-color 0.2s;
+    }
+    #joinCodeInput:focus {
+      border-color: rgba(92, 232, 255, 0.5);
+      box-shadow: 0 0 0 3px rgba(92, 232, 255, 0.1);
+    }
+    #joinCodeInput::placeholder {
+      font-size: 0.72rem;
+      letter-spacing: 0.04em;
+      color: #555;
+      text-transform: none;
+    }
+    .jsc-join-btn {
+      padding: 0.65rem 1.3rem;
+      border-radius: 0.6rem;
+      border: none;
+      background: linear-gradient(135deg, #06b6d4, #8b5cf6);
+      color: #fff;
+      font: 700 0.78rem "Orbitron", sans-serif;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      gap: 0.45rem;
+      transition: all 0.22s ease;
+      box-shadow: 0 0 16px rgba(6, 182, 212, 0.35);
+      white-space: nowrap;
+    }
+    .jsc-join-btn:hover {
+      transform: translateY(-2px);
+      box-shadow: 0 0 26px rgba(6, 182, 212, 0.55);
+    }
+    @media (max-width: 600px) {
+      .join-session-card { flex-direction: column; align-items: stretch; }
+      .jsc-input-row { width: 100%; }
+      #joinCodeInput { flex: 1; }
+    }
+  </style>
+  <script src="firebase-session.js"></script>
+  <script>
+    (function () {
+      async function handleJoin() {
+        const input = document.getElementById("joinCodeInput");
+        const code  = (input?.value || "").trim().toUpperCase().replace(/[^A-Z0-9]/g, '');
+        if (!code || code.length !== 6) {
+          input?.focus();
+          input?.classList.add('jsc-input-error');
+          setTimeout(() => input?.classList.remove('jsc-input-error'), 1200);
+          return;
+        }
+
+        const btn = document.getElementById("joinCodeBtn");
+        if (btn) { btn.disabled = true; btn.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i> Joining…'; }
+
+        // Derive student display name from localStorage
+        const storedEmail = localStorage.getItem("sp_user_email") || "";
+        const studentName = storedEmail.split("@")[0] || "Student";
+
+        try {
+          if (!window.SessionDB) throw new Error("Firebase not loaded");
+
+          const { playerKey, session } = await SessionDB.joinSession(code, studentName);
+
+          localStorage.setItem("sp_active_session", JSON.stringify({
+            code,
+            name: session?.name || session?.host || "Live Session",
+            status: session?.status || "waiting",
+            playerKey,
+            joinedAt: Date.now()
+          }));
+
+          const name = encodeURIComponent(studentName);
+          const key  = encodeURIComponent(playerKey);
+          window.location.href =
+            `live-game.html?session=${encodeURIComponent(code)}&role=student&name=${name}&playerKey=${key}`;
+
+        } catch (e) {
+          // Fallback: try localStorage (offline / local test)
+          const raw = localStorage.getItem("sp_active_session");
+          let sess = null;
+          try { sess = raw ? JSON.parse(raw) : null; } catch (_) {}
+
+          if (sess && sess.code === code && sess.status === "waiting") {
+            const name = encodeURIComponent(studentName);
+            window.location.href =
+              `live-game.html?session=${encodeURIComponent(code)}&role=student&name=${name}&playerKey=local`;
+          } else {
+            alert("Could not join: " + (e.message || "Invalid or expired session code."));
+            if (btn) { btn.disabled = false; btn.innerHTML = '<i class="fa-solid fa-arrow-right"></i> Join'; }
+          }
+        }
+      }
+
+      document.addEventListener("DOMContentLoaded", function () {
+        document.getElementById("joinCodeBtn")?.addEventListener("click", handleJoin);
+        document.getElementById("joinCodeInput")?.addEventListener("keydown", function (e) {
+          if (e.key === "Enter") handleJoin();
+        });
+      });
+    })();
+  </script>
+
+  <script src="i18n-sa.js"></script>
+</body>
+</html>
+
+
+
+
+
+
+
+
